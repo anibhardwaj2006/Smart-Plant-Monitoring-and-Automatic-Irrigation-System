@@ -1,2 +1,93 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+
+#include <DHT.h>
+
+#define DHTPIN 2
+#define DHTTYPE DHT11
+
+DHT dht(DHTPIN, DHTTYPE);
+
+const int SOIL_PIN = A0;
+const int LDR_PIN = A1;
+const int RAIN_PIN = A2;
+const int WATER_PIN = A3;
+const int RELAY_PIN = 7;
+
+const int SOIL_DRY_THRESHOLD = 600;
+const int RAIN_WET_THRESHOLD = 500;
+const int TANK_MIN_THRESHOLD = 300;
+
+const int RELAY_ON = LOW;
+const int RELAY_OFF = HIGH;
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+
+  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, RELAY_OFF);
+
+  Serial.println("SMART PLANT MONITORING SYSTEM");
+  Serial.println("System Started");
+}
+
+void loop() {
+  int soil = analogRead(SOIL_PIN);
+  int light = analogRead(LDR_PIN);
+  int rain = analogRead(RAIN_PIN);
+  int water = analogRead(WATER_PIN);
+
+  float tempC = dht.readTemperature();
+  float humidity = dht.readHumidity();
+
+  bool soilIsDry = soil > SOIL_DRY_THRESHOLD;
+  bool raining = rain < RAIN_WET_THRESHOLD;
+  bool tankHasWater = water > TANK_MIN_THRESHOLD;
+
+  bool pumpShouldRun =
+      soilIsDry && !raining && tankHasWater;
+
+  digitalWrite(RELAY_PIN,
+      pumpShouldRun ? RELAY_ON : RELAY_OFF);
+
+  Serial.println("\n--- PLANT MONITORING ---");
+
+  Serial.print("Soil Moisture: ");
+  Serial.println(soil);
+
+  Serial.print("Light Intensity: ");
+  Serial.println(light);
+
+  Serial.print("Rain Sensor: ");
+  Serial.println(rain);
+
+  Serial.print("Water Level: ");
+  Serial.println(water);
+
+  if (!isnan(tempC) && !isnan(humidity)) {
+    Serial.print("Temperature: ");
+    Serial.print(tempC);
+    Serial.println(" C");
+
+    Serial.print("Humidity: ");
+    Serial.print(humidity);
+    Serial.println(" %");
+  } else {
+    Serial.println("DHT11 Read Error");
+  }
+
+  Serial.print("Soil Status: ");
+  Serial.println(soilIsDry ? "DRY" : "WET");
+
+  Serial.print("Rain Status: ");
+  Serial.println(raining ? "RAINING" : "NO RAIN");
+
+  Serial.print("Tank Status: ");
+  Serial.println(tankHasWater ? "WATER AVAILABLE" : "LOW WATER");
+
+  Serial.print("Pump Status: ");
+  Serial.println(pumpShouldRun ? "ON" : "OFF");
+
+  Serial.println("------------------------");
+
+  delay(2000);
+}
