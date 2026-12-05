@@ -91,3 +91,4 @@ void loop() {
 
   delay(2000);
 }
+git config core.autocrlf true
